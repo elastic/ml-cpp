@@ -14,6 +14,9 @@
 #include <boost/test/unit_test.hpp>
 
 #include <sstream>
+#include <string>
+#include <utility>
+#include <vector>
 
 BOOST_AUTO_TEST_SUITE(CJsonStateRestoreTraverserTest)
 
@@ -220,6 +223,54 @@ BOOST_AUTO_TEST_CASE(testRestore1IgnoreArraysNested) {
     BOOST_REQUIRE_EQUAL(std::string("_source"), traverser.name());
     BOOST_TEST_REQUIRE(traverser.hasSubLevel());
     BOOST_TEST_REQUIRE(traverser.traverseSubLevel(&traverse1stLevel1));
+    BOOST_TEST_REQUIRE(!traverser.next());
+}
+
+BOOST_AUTO_TEST_CASE(testKeys) {
+
+    // The parser is fed one character at a time, so each key arrives in
+    // parts and the final part is empty. Check we get the right name for
+    // different kinds of key. In particular, this must not look at the
+    // contents of the final part: with a standard library which checks its
+    // preconditions that is an error.
+
+    const std::vector<std::pair<std::string, std::string>> expected{
+        {"a", "1"},
+        {"bb", "2"},
+        {"k\"q", "3"},
+        {"\"start", "4"},
+        {"end\"", "5"},
+        {"longer_key_with_underscores_and_digits_0123456789", "6"}};
+
+    std::ostringstream json;
+    json << "{\"_source\":{";
+    for (std::size_t i = 0; i < expected.size(); ++i) {
+        std::string key;
+        for (char c : expected[i].first) {
+            if (c == '"') {
+                key += '\\';
+            }
+            key += c;
+        }
+        json << (i == 0 ? "" : ",") << '"' << key << "\":\"" << expected[i].second << '"';
+    }
+    json << "}}";
+
+    std::istringstream strm(json.str());
+
+    ml::core::CJsonStateRestoreTraverser traverser(strm);
+
+    BOOST_REQUIRE_EQUAL(std::string("_source"), traverser.name());
+    BOOST_TEST_REQUIRE(traverser.hasSubLevel());
+    BOOST_TEST_REQUIRE(traverser.traverseSubLevel([&](ml::core::CStateRestoreTraverser& traverser_) {
+        for (std::size_t i = 0; i < expected.size(); ++i) {
+            BOOST_REQUIRE_EQUAL(expected[i].first, traverser_.name());
+            BOOST_REQUIRE_EQUAL(expected[i].second, traverser_.value());
+            BOOST_TEST_REQUIRE(!traverser_.hasSubLevel());
+            BOOST_REQUIRE_EQUAL(i + 1 < expected.size(), traverser_.next());
+        }
+        return true;
+    }));
     BOOST_TEST_REQUIRE(!traverser.next());
 }
 
