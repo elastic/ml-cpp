@@ -603,7 +603,13 @@ void CQuantileSketch::reduceWithSuppliedCosts(std::size_t target,
             std::ptrdiff_t ll{previousDifferent(m_Knots, l)};
             std::ptrdiff_t rr{nextDifferent(m_Knots, r) - 1};
             std::fill_n(m_Knots.begin() + ll + 1, rr - ll, mergedKnot);
-            stale[ll] = true;
+            // There is no distinct knot before l if all the knots up to l are
+            // tied, in which case previousDifferent returns -1. TBoolVec is a
+            // std::vector<bool>, so writing stale[-1] sets the top bit of the
+            // word before its storage, which corrupts the allocator metadata.
+            if (ll >= 0) {
+                stale[ll] = true;
+            }
             stale[rr] = true;
             --numberToMerge;
             LOG_TRACE(<< "merged = " << mergedKnot);
