@@ -1,0 +1,63 @@
+name: PR trigger probe (temporary)
+
+# Temporary experiment: what can a `pull_request` workflow do in this repo,
+# for a same-repo PR and for a fork PR? Does nothing except report. Do not merge.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: write
+  id-token: write
+
+jobs:
+  probe:
+    name: Probe
+    runs-on: ubuntu-latest
+    steps:
+      - name: Context
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+          IS_FORK: ${{ github.event.pull_request.head.repo.fork }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          echo "event=$EVENT head_repo=$HEAD_REPO base_repo=$BASE_REPO is_fork=$IS_FORK actor=$ACTOR"
+
+      - name: Can GITHUB_TOKEN write to the PR?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          code=$(curl -s -o /tmp/resp.json -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/issues/$PR/comments" \
+            -d '{"body":"pull_request probe: GITHUB_TOKEN could post this comment."}')
+          echo "POST comment -> HTTP $code"
+          [ "$code" = "201" ] || head -c 300 /tmp/resp.json
+
+      - name: Is an OIDC token available?
+        run: |
+          if [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+            echo "OIDC: request URL present (id-token permission granted)"
+          else
+            echo "OIDC: no request URL (id-token permission not granted)"
+          fi
+
+      - name: Fetch the ephemeral GitHub token (checks only; the token is not used)
+        id: ephemeral_token
+        continue-on-error: true
+        uses: elastic/ci-gh-actions/fetch-github-token@v1
+        with:
+          vault-instance: "ci-prod"
+
+      - name: Report the token fetch
+        env:
+          OUTCOME: ${{ steps.ephemeral_token.outcome }}
+          GOT_TOKEN: ${{ steps.ephemeral_token.outputs.token != '' }}
+        run: |
+          echo "fetch-github-token outcome=$OUTCOME token_returned=$GOT_TOKEN"
