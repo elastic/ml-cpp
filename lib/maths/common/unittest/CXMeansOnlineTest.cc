@@ -628,10 +628,10 @@ BOOST_AUTO_TEST_CASE(testLargeHistory) {
 
     TPointVec samples;
     for (std::size_t i = 0; i < samples1.size(); i += 2) {
-        samples.emplace_back(TDoubleVec(&samples1[i], &samples1[i + 2]));
+        samples.emplace_back(TDoubleVec(samples1.data() + i, samples1.data() + i + 2));
     }
     for (std::size_t i = 0; i < samples2.size(); i += 2) {
-        samples.emplace_back(TDoubleVec(&samples2[i], &samples2[i + 2]));
+        samples.emplace_back(TDoubleVec(samples2.data() + i, samples2.data() + i + 2));
     }
     rng.random_shuffle(samples.begin() + 5000, samples.end());
 
@@ -665,10 +665,10 @@ BOOST_AUTO_TEST_CASE(testRemove) {
 
     TPointVec samples;
     for (std::size_t i = 0; i < samples1.size(); i += 2) {
-        samples.emplace_back(TDoubleVec(&samples1[i], &samples1[i + 2]));
+        samples.emplace_back(TDoubleVec(samples1.data() + i, samples1.data() + i + 2));
     }
     for (std::size_t i = 0; i < samples2.size(); i += 2) {
-        samples.emplace_back(TDoubleVec(&samples2[i], &samples2[i + 2]));
+        samples.emplace_back(TDoubleVec(samples2.data() + i, samples2.data() + i + 2));
     }
     rng.random_shuffle(samples.begin() + 5000, samples.end());
 

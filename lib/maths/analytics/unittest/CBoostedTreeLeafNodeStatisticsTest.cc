@@ -247,9 +247,10 @@ void testPerSplitDerivativesFor(std::size_t numberParameters) {
                  ++i, j += numberGradients, k += numberCurvatures) {
 
                 TAlignedFloatVec storage;
-                storage.insert(storage.end(), &gradients[j], &gradients[j + numberGradients]);
-                storage.insert(storage.end(), &curvatures[j],
-                               &curvatures[k + numberCurvatures]);
+                storage.insert(storage.end(), gradients.data() + j,
+                               gradients.data() + j + numberGradients);
+                storage.insert(storage.end(), curvatures.data() + k,
+                               curvatures.data() + k + numberCurvatures);
                 auto derivatives_ = makeAlignedVector<Eigen::Aligned16>(
                     storage.data(), numberGradients + numberCurvatures);
                 auto gradient = makeVector(storage.data(), numberGradients);

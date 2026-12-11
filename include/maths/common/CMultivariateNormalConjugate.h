@@ -598,7 +598,7 @@ public:
             CSampling::uniformSample(0.0, 1.0, 3 * N, z);
             for (std::size_t i = 0; i < z.size(); i += N) {
                 status = this->jointLogMarginalLikelihood(
-                    samples, TPoint(&z[i], &z[i + N]), weights, logLikelihood);
+                    samples, TPoint(z.data() + i, z.data() + i + N), weights, logLikelihood);
                 if (status & maths_t::E_FpFailed) {
                     return maths_t::E_FpFailed;
                 }

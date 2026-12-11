@@ -1380,11 +1380,14 @@ public:
         //! Get the count of statistics.
         bool initialized() const { return m_Min.count() > 0; }
 
-        //! Get the minimum value.
-        T min() const { return m_Min[0]; }
+        //! Get the minimum value or T{} if no values have been added.
+        //!
+        //! \note Indexing an empty order statistics accumulator reads past
+        //! the end of its storage, so we must not do it.
+        T min() const { return this->initialized() ? m_Min[0] : T{}; }
 
-        //! Get the maximum value.
-        T max() const { return m_Max[0]; }
+        //! Get the maximum value or T{} if no values have been added.
+        T max() const { return this->initialized() ? m_Max[0] : T{}; }
 
         //! Get the range.
         T range() const { return m_Max[0] - m_Min[0]; }
