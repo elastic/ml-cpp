@@ -1098,6 +1098,9 @@ private:
         //! Get the statistics.
         CONTAINER& statistics() { return m_Statistics; }
 
+        //! Set the number of unused elements of the container.
+        void unusedCount(std::size_t count) { m_UnusedCount = count; }
+
     private:
         LESS m_Less;
         CONTAINER m_Statistics;
@@ -1267,8 +1270,12 @@ public:
                 LOG_TRACE(<< "Invalid resize to 0 for order statistics accumulator");
                 n = 1;
             }
-            this->clear();
-            this->statistics().resize(n);
+            // The container is resized and the unused count must be reset
+            // to match, otherwise some elements which were never added would
+            // be counted as used or the used range would lie outside the
+            // container.
+            this->statistics().assign(n, T{});
+            this->unusedCount(n);
         }
 
         //! Combine two statistics. This is equivalent to running a

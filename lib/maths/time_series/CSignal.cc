@@ -1155,6 +1155,8 @@ void CSignal::doFitSeasonalComponents(const TSeasonalComponentVec& periods,
                                       const VALUES& values,
                                       std::vector<COMPONENT>& components) {
     if (periods.empty()) {
+        // There must be one component per period.
+        components.clear();
         return;
     }
 
