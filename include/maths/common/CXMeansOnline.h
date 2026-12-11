@@ -405,7 +405,7 @@ public:
                     LOG_ERROR(<< "Expected 2-split: " << candidate);
                     break;
                 }
-                if (candidate[0].empty() || candidate[1].empty()) {
+                if (candidate.size() < 2 || candidate[0].empty() || candidate[1].empty()) {
                     // This can happen if all the points are co-located,
                     // in which case we can't split this node anyway.
                     break;

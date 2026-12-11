@@ -201,7 +201,7 @@ BOOST_AUTO_TEST_CASE(testDataPropagation) {
             maths::common::CKdTree<TVector2, CKMeansForTest<TVector2>::TKdTreeNodeData> tree;
             TVector2Vec points;
             for (std::size_t j = 0; j < samples.size(); j += 2) {
-                points.push_back(TVector2(&samples[j], &samples[j + 2]));
+                points.push_back(TVector2(samples.data() + j, samples.data() + j + 2));
             }
             tree.build(points);
             tree.postorderDepthFirst(CKMeansForTest<TVector2>::TDataPropagator());
@@ -211,7 +211,7 @@ BOOST_AUTO_TEST_CASE(testDataPropagation) {
             maths::common::CKdTree<TVector4, CKMeansForTest<TVector4>::TKdTreeNodeData> tree;
             TVector4Vec points;
             for (std::size_t j = 0; j < samples.size(); j += 4) {
-                points.push_back(TVector4(&samples[j], &samples[j + 4]));
+                points.push_back(TVector4(samples.data() + j, samples.data() + j + 4));
             }
             tree.build(points);
             tree.postorderDepthFirst(CKMeansForTest<TVector4>::TDataPropagator());
@@ -239,12 +239,12 @@ BOOST_AUTO_TEST_CASE(testFilter) {
 
             TVector2Vec points;
             for (std::size_t j = 0; j < samples1.size(); j += 2) {
-                points.push_back(TVector2(&samples1[j], &samples1[j + 2]));
+                points.push_back(TVector2(samples1.data() + j, samples1.data() + j + 2));
             }
             tree.build(points);
             TVector2Vec centres;
             for (std::size_t j = 0; j < samples2.size(); j += 2) {
-                centres.push_back(TVector2(&samples2[j], &samples2[j + 2]));
+                centres.push_back(TVector2(samples2.data() + j, samples2.data() + j + 2));
             }
             LOG_TRACE(<< "centres = " << centres);
             tree.postorderDepthFirst(CKMeansForTest<TVector2>::TDataPropagator());
@@ -265,12 +265,12 @@ BOOST_AUTO_TEST_CASE(testFilter) {
 
             TVector4Vec points;
             for (std::size_t j = 0; j < samples1.size(); j += 4) {
-                points.push_back(TVector4(&samples1[j], &samples1[j + 4]));
+                points.push_back(TVector4(samples1.data() + j, samples1.data() + j + 4));
             }
             tree.build(points);
             TVector4Vec centres;
             for (std::size_t j = 0; j < samples2.size(); j += 4) {
-                centres.push_back(TVector4(&samples2[j], &samples2[j + 4]));
+                centres.push_back(TVector4(samples2.data() + j, samples2.data() + j + 4));
             }
             LOG_TRACE(<< "centres = " << centres);
             tree.postorderDepthFirst(CKMeansForTest<TVector4>::TDataPropagator());
@@ -306,12 +306,12 @@ BOOST_AUTO_TEST_CASE(testCentroids) {
 
             TVector2Vec points;
             for (std::size_t j = 0; j < samples1.size(); j += 2) {
-                points.push_back(TVector2(&samples1[j], &samples1[j + 2]));
+                points.push_back(TVector2(samples1.data() + j, samples1.data() + j + 2));
             }
             tree.build(points);
             TVector2Vec centres;
             for (std::size_t j = 0; j < samples2.size(); j += 2) {
-                centres.push_back(TVector2(&samples2[j], &samples2[j + 2]));
+                centres.push_back(TVector2(samples2.data() + j, samples2.data() + j + 2));
             }
             tree.postorderDepthFirst(CKMeansForTest<TVector2>::TDataPropagator());
 
@@ -334,12 +334,12 @@ BOOST_AUTO_TEST_CASE(testCentroids) {
 
             TVector4Vec points;
             for (std::size_t j = 0; j < samples1.size(); j += 4) {
-                points.push_back(TVector4(&samples1[j], &samples1[j + 4]));
+                points.push_back(TVector4(samples1.data() + j, samples1.data() + j + 4));
             }
             tree.build(points);
             TVector4Vec centres;
             for (std::size_t j = 0; j < samples2.size(); j += 4) {
-                centres.push_back(TVector4(&samples2[j], &samples2[j + 4]));
+                centres.push_back(TVector4(samples2.data() + j, samples2.data() + j + 4));
             }
             tree.postorderDepthFirst(CKMeansForTest<TVector4>::TDataPropagator());
 
@@ -378,12 +378,12 @@ BOOST_AUTO_TEST_CASE(testClosestPoints) {
 
             TVector2Vec points;
             for (std::size_t j = 0; j < samples1.size(); j += 2) {
-                points.push_back(TVector2(&samples1[j], &samples1[j + 2]));
+                points.push_back(TVector2(samples1.data() + j, samples1.data() + j + 2));
             }
             tree.build(points);
             TVector2Vec centres;
             for (std::size_t j = 0; j < samples2.size(); j += 2) {
-                centres.push_back(TVector2(&samples2[j], &samples2[j + 2]));
+                centres.push_back(TVector2(samples2.data() + j, samples2.data() + j + 2));
             }
             tree.postorderDepthFirst(CKMeansForTest<TVector2>::TDataPropagator());
 
@@ -403,12 +403,12 @@ BOOST_AUTO_TEST_CASE(testClosestPoints) {
 
             TVector4Vec points;
             for (std::size_t j = 0; j < samples1.size(); j += 4) {
-                points.push_back(TVector4(&samples1[j], &samples1[j + 4]));
+                points.push_back(TVector4(samples1.data() + j, samples1.data() + j + 4));
             }
             tree.build(points);
             TVector4Vec centres;
             for (std::size_t j = 0; j < samples2.size(); j += 4) {
-                centres.push_back(TVector4(&samples2[j], &samples2[j + 4]));
+                centres.push_back(TVector4(samples2.data() + j, samples2.data() + j + 4));
             }
             tree.postorderDepthFirst(CKMeansForTest<TVector4>::TDataPropagator());
 
@@ -441,11 +441,11 @@ BOOST_AUTO_TEST_CASE(testRun) {
         {
             TVector2Vec points;
             for (std::size_t i = 0; i < samples1.size(); i += 2) {
-                points.push_back(TVector2(&samples1[i], &samples1[i + 2]));
+                points.push_back(TVector2(samples1.data() + i, samples1.data() + i + 2));
             }
             TVector2Vec centres;
             for (std::size_t i = 0; i < samples2.size(); i += 2) {
-                centres.push_back(TVector2(&samples2[i], &samples2[i + 2]));
+                centres.push_back(TVector2(samples2.data() + i, samples2.data() + i + 2));
             }
 
             maths::common::CKMeans<TVector2> kmeansFast;
@@ -493,7 +493,7 @@ BOOST_AUTO_TEST_CASE(testRunWithSphericalClusters) {
         for (std::size_t i = 0; i < std::size(means); ++i) {
             TVector2Vec pointsi;
             TVector2 mean(&means[i][0], &means[i][2]);
-            TMatrix2 covariances(&lowerTriangle[0], &lowerTriangle[3]);
+            TMatrix2 covariances(lowerTriangle, lowerTriangle + 3);
             maths::common::CSampling::multivariateNormalSample(mean, covariances,
                                                                counts[i], pointsi);
             points.insert(points.end(), pointsi.begin(), pointsi.end());
@@ -510,11 +510,11 @@ BOOST_AUTO_TEST_CASE(testRunWithSphericalClusters) {
         TDoubleVec coordinates;
         rng.generateUniformSamples(0.0, 15.0, 4, coordinates);
         TVector2Vec centresPoints;
-        centresPoints.push_back(TVector2(&coordinates[0], &coordinates[2]));
-        centresPoints.push_back(TVector2(&coordinates[2], &coordinates[4]));
+        centresPoints.push_back(TVector2(coordinates.data() + 0, coordinates.data() + 2));
+        centresPoints.push_back(TVector2(coordinates.data() + 2, coordinates.data() + 4));
         TSphericalCluster2Vec centresClusters;
-        centresClusters.push_back(TVector2(&coordinates[0], &coordinates[2]));
-        centresClusters.push_back(TVector2(&coordinates[2], &coordinates[4]));
+        centresClusters.push_back(TVector2(coordinates.data() + 0, coordinates.data() + 2));
+        centresClusters.push_back(TVector2(coordinates.data() + 2, coordinates.data() + 4));
         LOG_TRACE(<< "centres = " << centresClusters);
 
         maths::common::CKMeans<TVector2> kmeansPoints;
