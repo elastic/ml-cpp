@@ -28,6 +28,7 @@
 #include <boost/test/unit_test.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <numeric>
 #include <sstream>
 
@@ -38,6 +39,7 @@ using namespace ml;
 namespace {
 
 using TDoubleVec = std::vector<double>;
+using TSizeVec = std::vector<std::size_t>;
 using TDoubleVecVec = std::vector<TDoubleVec>;
 using TMeanAccumulator = maths::common::CBasicStatistics::SSampleMean<double>::TAccumulator;
 
@@ -899,12 +901,74 @@ BOOST_AUTO_TEST_CASE(testReduceWithTiedLeadingKnots) {
         }));
     }
 
-    // Asking for a quantile reduces the sketch.
+    // Asking for a quantile reduces the sketch. Linear interpolation extends
+    // half a step beyond the first and last knots, which are far apart at the
+    // upper end, so allow a margin for this.
+    double margin{0.1 * (maximum - minimum)};
     for (double percentage : {0.0, 1.27, 25.0, 50.0, 75.0, 99.0, 100.0}) {
         double quantile;
         BOOST_TEST_REQUIRE(sketch.quantile(percentage, quantile));
-        BOOST_TEST_REQUIRE(quantile >= minimum);
-        BOOST_TEST_REQUIRE(quantile <= maximum);
+        BOOST_TEST_REQUIRE(quantile >= minimum - margin);
+        BOOST_TEST_REQUIRE(quantile <= maximum + margin);
+    }
+
+    // Merging reduces the sketch and so restores the order of its knots. This
+    // also checks that the knots' weights still sum to the count.
+    maths::common::CQuantileSketch empty{76};
+    sketch += empty;
+    BOOST_TEST_REQUIRE(sketch.checkInvariants());
+    BOOST_REQUIRE_CLOSE_ABSOLUTE(count, sketch.count(), 1e-4 * count);
+}
+
+BOOST_AUTO_TEST_CASE(testMergeOfAdjacentFloatKnots) {
+
+    // Merging knots whose centres are adjacent floats must keep the knots in
+    // order and conserve their total weight. The centre of a merged knot used
+    // to be accumulated using float arithmetic, which rounds after every
+    // operation, so it could fall outside the range of the knots which were
+    // merged. If a neighbouring knot is the adjacent float this ties with, or
+    // passes, that knot and so loses the order of the knots. This later led to
+    // out of bounds accesses when reducing.
+
+    test::CRandomNumbers rng;
+
+    for (std::size_t t = 0; t < 500; ++t) {
+        // Very different weights, so the merged centre is close to one of the
+        // knots which are merged and so can be rounded outside their range.
+        TDoubleVec logWeights;
+        rng.generateUniformSamples(-3.0, 2.0, 2, logWeights);
+
+        maths::common::CQuantileSketch sketch{20};
+        maths::common::CFastQuantileSketch fastSketch{20};
+
+        double count{0.0};
+        auto add = [&](float x, double weight) {
+            sketch.add(x, weight);
+            fastSketch.add(x, weight);
+            count += weight;
+            BOOST_TEST_REQUIRE(sketch.checkInvariants());
+            BOOST_TEST_REQUIRE(fastSketch.checkInvariants());
+        };
+
+        // The first knot is never a candidate to merge, so it is safe from
+        // the merge of the next two knots, which have a distant neighbour on
+        // the right. These are adjacent floats and so are the cheapest to
+        // merge. Merges are chosen in order of cost and two are needed for the
+        // reduction so add a decoy pair for the second.
+        float x{3.0F};
+        add(std::nextafter(x, 0.0F), 50.0);
+        add(x, std::pow(10.0, logWeights[0]));
+        add(std::nextafter(x, 4.0F), std::pow(10.0, logWeights[1]));
+        add(100.0F, 1e-3);
+        add(std::nextafter(100.0F, 200.0F), 1e-3);
+
+        // Adding more knots triggers the reduction.
+        for (std::size_t i = 0; i < 40; ++i) {
+            add(static_cast<float>(10 + i), 50.0);
+        }
+
+        BOOST_REQUIRE_CLOSE_ABSOLUTE(count, sketch.count(), 1e-3 * count);
+        BOOST_REQUIRE_CLOSE_ABSOLUTE(count, fastSketch.count(), 1e-3 * count);
     }
 }
 
