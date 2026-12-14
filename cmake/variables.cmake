@@ -166,7 +166,8 @@ endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   set(CMAKE_CXX_FLAGS_RELEASE "-O3 -DNDEBUG -DEXCLUDE_TRACE_LOGGING -Wdisabled-optimization -D_FORTIFY_SOURCE=2")
   set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "-g -O3 -DNDEBUG -DEXCLUDE_TRACE_LOGGING -Wdisabled-optimization -D_FORTIFY_SOURCE=2")
-  set(CMAKE_CXX_FLAGS_DEBUG "-g")
+  # -D_GLIBCXX_ASSERTIONS turns on libstdc++'s bounds and precondition checks (for example vector::operator[]).
+  set(CMAKE_CXX_FLAGS_DEBUG "-g -D_GLIBCXX_ASSERTIONS")
   set(CMAKE_CXX_FLAGS_SANITIZER "-fsanitize=address -g -O3 -fno-omit-frame-pointer" CACHE STRING
           "Flags used by the C++ compiler during sanitizer builds."
           FORCE)
@@ -216,6 +217,9 @@ option(ML_FAST_DEBUG "Use reduced debug info (-g1) and exclude trace logging for
 if(ML_FAST_DEBUG AND CMAKE_BUILD_TYPE STREQUAL "Debug")
   if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     set(CMAKE_CXX_FLAGS_DEBUG "-g1 -DEXCLUDE_TRACE_LOGGING")
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+      string(APPEND CMAKE_CXX_FLAGS_DEBUG " -D_GLIBCXX_ASSERTIONS")
+    endif()
     message(STATUS "ML_FAST_DEBUG: overriding CMAKE_CXX_FLAGS_DEBUG to '${CMAKE_CXX_FLAGS_DEBUG}'")
   endif()
 endif()
