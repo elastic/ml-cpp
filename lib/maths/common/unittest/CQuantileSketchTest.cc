@@ -9,8 +9,13 @@
  * limitation.
  */
 
+#include <core/CFloatStorage.h>
+#include <core/CIEEE754.h>
+#include <core/CJsonStatePersistInserter.h>
+#include <core/CJsonStateRestoreTraverser.h>
 #include <core/CLogger.h>
 #include <core/CMemoryDef.h>
+#include <core/CPersistUtils.h>
 #include <core/CRapidXmlParser.h>
 #include <core/CRapidXmlStatePersistInserter.h>
 #include <core/CRapidXmlStateRestoreTraverser.h>
@@ -26,7 +31,9 @@
 #include <boost/test/unit_test.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <numeric>
+#include <sstream>
 
 BOOST_AUTO_TEST_SUITE(CQuantileSketchTest)
 
@@ -35,6 +42,7 @@ using namespace ml;
 namespace {
 
 using TDoubleVec = std::vector<double>;
+using TSizeVec = std::vector<std::size_t>;
 using TDoubleVecVec = std::vector<TDoubleVec>;
 using TMeanAccumulator = maths::common::CBasicStatistics::SSampleMean<double>::TAccumulator;
 
@@ -814,6 +822,163 @@ BOOST_AUTO_TEST_CASE(testPersist) {
         inserter.toXml(newXml);
     }
     BOOST_REQUIRE_EQUAL(origXml, newXml);
+}
+
+BOOST_AUTO_TEST_CASE(testReduceWithTiedLeadingKnots) {
+
+    // Regression test for an out of bounds write when reducing a sketch whose
+    // leading knots become tied. These are the knots of a sketch which crashed
+    // training a classification model with a sample of 4,389 accounts. The first
+    // knot, 3.0, is larger than the second, 2.9999998. Merging the second and
+    // third knots then gives them the same value as the first, so for a later
+    // merge previousDifferent finds no distinct knot before it and returns -1.
+    // reduceWithSuppliedCosts used to write stale[-1], where stale is a
+    // std::vector<bool>, which set the top bit of the allocator header of its
+    // storage and made the next free crash.
+
+    using TFloatFloatPr = std::pair<core::CFloatStorage, core::CFloatStorage>;
+    using TFloatFloatPrVec = std::vector<TFloatFloatPr>;
+
+    TFloatFloatPrVec knots{
+        {0x1.8p+1F, 0x1.7f4774p-4F},      {0x1.7ffffep+1F, 0x1.9b13ecp-5F},
+        {0x1.8p+1F, 0x1.ec81a4p-5F},      {0x1.800002p+1F, 0x1.344efp-4F},
+        {0x1p+2F, 0x1.8162aap-2F},        {0x1.3ffffep+2F, 0x1.ce7668p-3F},
+        {0x1.8p+2F, 0x1.b1d948p-2F},      {0x1.bffffep+2F, 0x1.59bc4ap-3F},
+        {0x1.cp+2F, 0x1.2706c8p-7F},      {0x1.c00002p+2F, 0x1.ba8a2cp-6F},
+        {0x1p+3F, 0x1.90488p-3F},         {0x1.2p+3F, 0x1.e889a2p-6F},
+        {0x1.200002p+3F, 0x1.3166bcp-2F}, {0x1.4p+3F, 0x1.eb0162p-3F},
+        {0x1.600002p+3F, 0x1.a28df6p-2F}, {0x1.8p+3F, 0x1.57bae8p-3F},
+        {0x1.ap+3F, 0x1.1e0d64p-1F},      {0x1.ep+3F, 0x1.120d48p-7F},
+        {0x1p+4F, 0x1.7e7accp-7F},        {0x1.1p+4F, 0x1.120d48p-6F},
+        {0x1.2p+4F, 0x1.9b13ecp-6F},      {0x1.3p+4F, 0x1.120d48p-7F},
+        {0x1.400002p+4F, 0x1.344efp-4F},  {0x1.5p+4F, 0x1.120d48p-4F},
+        {0x1.6p+4F, 0x1.df973cp-4F},      {0x1.7p+4F, 0x1.641e48p-4F},
+        {0x1.7ffffep+4F, 0x1.df974p-4F},  {0x1.8p+4F, 0x1.120d48p-7F},
+        {0x1.8ffffep+4F, 0x1.78d244p-4F}, {0x1.9ffffep+4F, 0x1.56909ap-5F},
+        {0x1.ap+4F, 0x1.120d48p-6F},      {0x1.bp+4F, 0x1.9b13ecp-6F},
+        {0x1.b00002p+4F, 0x1.9b13ecp-4F}, {0x1.cp+4F, 0x1.9b13ecp-6F},
+        {0x1.c00002p+4F, 0x1.569098p-4F}, {0x1.dp+4F, 0x1.120d48p-7F},
+        {0x1.d00002p+4F, 0x1.120d48p-3F}, {0x1.dffffep+4F, 0x1.9b13ecp-5F},
+        {0x1.fp+4F, 0x1.120d48p-6F},      {0x1.f00002p+4F, 0x1.56909ap-5F},
+        {0x1p+5F, 0x1.9b13ecp-6F},        {0x1.28p+5F, 0x1.373p-3F},
+        {0x1.5p+5F, 0x1.373p-3F},         {0x1.58p+5F, 0x1.6b524p-3F},
+        {0x1.b8p+5F, 0x1.373p-3F},        {0x1.c8p+5F, 0x1.373p-2F},
+        {0x1.28p+6F, 0x1.373p-3F},        {0x1.44p+6F, 0x1.373p-3F},
+        {0x1.54p+6F, 0x1.373p-3F},        {0x1.9p+6F, 0x1.373p-3F},
+        {0x1.9cp+6F, 0x1.373p-3F},        {0x1.d8p+6F, 0x1.373p-3F},
+        {0x1.e4p+6F, 0x1.373p-3F},        {0x1.fp+6F, 0x1.373p-3F},
+        {0x1.1p+7F, 0x1.373p-3F},         {0x1.1cp+7F, 0x1.373p-3F},
+        {0x1.44p+7F, 0x1.373p-3F},        {0x1.4ep+7F, 0x1.373p-3F},
+        {0x1.cap+9F, 0x1.3d0a1p-6F},      {0x1.f78p+9F, 0x1.3d0a1p-6F},
+        {0x1.fap+9F, 0x1.aeda7ap-3F},     {0x1.0bp+10F, 0x1.3d0a1p-6F},
+        {0x1.0d8p+10F, 0x1.3d0a1p-6F},    {0x1.13cp+10F, 0x1.3d0a1p-6F},
+        {0x1.148p+10F, 0x1.3d0a1p-6F},    {0x1.1f8p+10F, 0x1.3d0a1p-6F},
+        {0x1.22cp+10F, 0x1.3d0a1p-6F},    {0x1.27p+10F, 0x1.3d0a1p-6F},
+        {0x1.32p+10F, 0x1.3d0a1p-6F},     {0x1.338p+10F, 0x1.aeda7ap-3F},
+        {0x1.37p+10F, 0x1.3d0a1p-6F},     {0x1.3c8p+10F, 0x1.3d0a1p-6F},
+        {0x1.438p+10F, 0x1.3d0a1p-6F},    {0x1.474p+10F, 0x1.3d0a1p-6F},
+        {0x1.504p+10F, 0x1.3d0a1p-6F},    {0x1.554p+10F, 0x1.3d0a1p-6F},
+        {0x1.5b8p+10F, 0x1.3d0a1p-6F},    {0x1.5bcp+10F, 0x1.3d0a1p-6F},
+        {0x1.778p+10F, 0x1.3d0a1p-6F}};
+
+    double count{0.0};
+    double minimum{knots[1].first};
+    double maximum{knots[1].first};
+    for (const auto& knot : knots) {
+        count += static_cast<double>(knot.second);
+        minimum = std::min(minimum, static_cast<double>(knot.first));
+        maximum = std::max(maximum, static_cast<double>(knot.first));
+    }
+
+    // Restore the knots as is: adding them one at a time would sort them. The
+    // tags are those used by CQuantileSketch::acceptPersistInserter.
+    std::ostringstream json;
+    {
+        core::CJsonStatePersistInserter inserter(json);
+        inserter.insertValue("a", 0);
+        inserter.insertValue("b", core::CPersistUtils::toString(knots));
+        inserter.insertValue("c", count, core::CIEEE754::E_SinglePrecision);
+    }
+
+    // The size 76 gives a reduction target of 69 < 79 knots.
+    maths::common::CQuantileSketch sketch{76};
+    {
+        std::istringstream jsonStrm{"{\"topLevel\" : " + json.str() + "}"};
+        core::CJsonStateRestoreTraverser traverser(jsonStrm);
+        BOOST_TEST_REQUIRE(traverser.traverseSubLevel([&](auto& traverser_) {
+            return sketch.acceptRestoreTraverser(traverser_);
+        }));
+    }
+
+    // Asking for a quantile reduces the sketch. Linear interpolation extends
+    // half a step beyond the first and last knots, which are far apart at the
+    // upper end, so allow a margin for this.
+    double margin{0.1 * (maximum - minimum)};
+    for (double percentage : {0.0, 1.27, 25.0, 50.0, 75.0, 99.0, 100.0}) {
+        double quantile;
+        BOOST_TEST_REQUIRE(sketch.quantile(percentage, quantile));
+        BOOST_TEST_REQUIRE(quantile >= minimum - margin);
+        BOOST_TEST_REQUIRE(quantile <= maximum + margin);
+    }
+
+    // Merging reduces the sketch and so restores the order of its knots. This
+    // also checks that the knots' weights still sum to the count.
+    maths::common::CQuantileSketch empty{76};
+    sketch += empty;
+    BOOST_TEST_REQUIRE(sketch.checkInvariants());
+    BOOST_REQUIRE_CLOSE_ABSOLUTE(count, sketch.count(), 1e-4 * count);
+}
+
+BOOST_AUTO_TEST_CASE(testMergeOfAdjacentFloatKnots) {
+
+    // Merging knots whose centres are adjacent floats must keep the knots in
+    // order and conserve their total weight. The centre of a merged knot used
+    // to be accumulated using float arithmetic, which rounds after every
+    // operation, so it could fall outside the range of the knots which were
+    // merged. If a neighbouring knot is the adjacent float this ties with, or
+    // passes, that knot and so loses the order of the knots. This later led to
+    // out of bounds accesses when reducing.
+
+    test::CRandomNumbers rng;
+
+    for (std::size_t t = 0; t < 500; ++t) {
+        // Very different weights, so the merged centre is close to one of the
+        // knots which are merged and so can be rounded outside their range.
+        TDoubleVec logWeights;
+        rng.generateUniformSamples(-3.0, 2.0, 2, logWeights);
+
+        maths::common::CQuantileSketch sketch{20};
+        maths::common::CFastQuantileSketch fastSketch{20};
+
+        double count{0.0};
+        auto add = [&](float x, double weight) {
+            sketch.add(x, weight);
+            fastSketch.add(x, weight);
+            count += weight;
+            BOOST_TEST_REQUIRE(sketch.checkInvariants());
+            BOOST_TEST_REQUIRE(fastSketch.checkInvariants());
+        };
+
+        // The first knot is never a candidate to merge, so it is safe from
+        // the merge of the next two knots, which have a distant neighbour on
+        // the right. These are adjacent floats and so are the cheapest to
+        // merge. Merges are chosen in order of cost and two are needed for the
+        // reduction so add a decoy pair for the second.
+        float x{3.0F};
+        add(std::nextafter(x, 0.0F), 50.0);
+        add(x, std::pow(10.0, logWeights[0]));
+        add(std::nextafter(x, 4.0F), std::pow(10.0, logWeights[1]));
+        add(100.0F, 1e-3);
+        add(std::nextafter(100.0F, 200.0F), 1e-3);
+
+        // Adding more knots triggers the reduction.
+        for (std::size_t i = 0; i < 40; ++i) {
+            add(static_cast<float>(10 + i), 50.0);
+        }
+
+        BOOST_REQUIRE_CLOSE_ABSOLUTE(count, sketch.count(), 1e-3 * count);
+        BOOST_REQUIRE_CLOSE_ABSOLUTE(count, fastSketch.count(), 1e-3 * count);
+    }
 }
 
 BOOST_AUTO_TEST_SUITE_END()
