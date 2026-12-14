@@ -596,7 +596,7 @@ BOOST_AUTO_TEST_CASE(testNormalizeScoresOrdering) {
     for (std::size_t i = 200; i <= n; i += 200) {
         LOG_DEBUG(<< "*** " << i << " ***");
 
-        TDoubleVec scores(&allScores[0], &allScores[i]);
+        TDoubleVec scores(allScores.data(), allScores.data() + i);
 
         model::CAnomalyDetectorModelConfig config =
             model::CAnomalyDetectorModelConfig::defaultConfig(300);

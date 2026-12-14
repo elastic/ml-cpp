@@ -294,7 +294,7 @@ void nnCluster(TDoubleVecVec& distanceMatrix, UPDATE update, TDoubleSizeSizePrPr
         }
         size[rb] += size[ra];
         S.push_back(++p);
-        rightmost[p] = rb;
+        rightmost.push_back(rb);
     }
 }
 
