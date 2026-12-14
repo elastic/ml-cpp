@@ -167,6 +167,13 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
     endforeach()
   endif()
 
+  # The 8.19 CentOS 7 build images have kernel headers that predate
+  # __NR_execveat and PTRACE_EVENT_SECCOMP, which sandbox2 uses
+  # unconditionally. Force-include a header that supplies them. Directory
+  # scoped: only the vendored sources below (and nothing outside 3rd_party)
+  # see it.
+  add_compile_options("SHELL:$<$<COMPILE_LANGUAGE:CXX>:-include ${CMAKE_CURRENT_SOURCE_DIR}/ml_old_kernel_headers.h>")
+
   add_subdirectory(${sandboxed-api_SOURCE_DIR} ${sandboxed-api_BINARY_DIR} EXCLUDE_FROM_ALL)
 
   if(TARGET sandbox2::sandbox2)
