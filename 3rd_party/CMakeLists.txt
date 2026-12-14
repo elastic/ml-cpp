@@ -102,6 +102,13 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
     sandboxed-api
     GIT_REPOSITORY https://github.com/google/sandboxed-api.git
     GIT_TAG ${ML_SANDBOXED_API_GIT_SHA}
+    # Fetch no submodules. The default (recursive) init also clones the
+    # oss-internship-2020 examples, one of which is
+    # https://gitlab.com/libtiff/libtiff (no .git suffix); GitLab answers that
+    # with a redirect that git 1.8.3.1 (the CentOS 7 build images) cannot
+    # follow for the POST, failing with "HTTP code = 422". None of them are
+    # built here.
+    GIT_SUBMODULES ""
   )
 
   FetchContent_GetProperties(sandboxed-api)
