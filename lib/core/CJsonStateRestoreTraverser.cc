@@ -537,16 +537,20 @@ bool CJsonStateRestoreTraverser::SBoostJsonHandler::on_string(std::string_view s
         return false;
     }
 
-    if (s_Type != E_TokenStringPart && s.front() == '"') { // Empty string
+    if (s_Type != E_TokenStringPart) {
+        // No parts of this string have arrived, so s is all of it and it
+        // replaces the last value. It is empty for an empty string.
         s_Value[s_NextIndex].clear();
     }
 
     s_Type = E_TokenString;
     s_HaveCompleteToken = true;
     if (s_RememberValue) {
-        if (s.front() != '"') {
-            s_Value[s_NextIndex].append(s);
-        }
+        // s is the final part of the string. The parser is fed one character
+        // at a time, so the rest of the string has arrived via on_string_part
+        // and s is empty. Don't inspect it: calling s.front() on an empty view
+        // is undefined, and happened to read the closing quote from the input.
+        s_Value[s_NextIndex].append(s);
         m_NewToken = true;
     }
     return true;
@@ -605,9 +609,11 @@ bool CJsonStateRestoreTraverser::SBoostJsonHandler::on_key(std::string_view s,
     }
     s_HaveCompleteToken = true;
     if (s_RememberValue) {
-        if (s.front() != '"') {
-            s_Name[s_NextIndex].append(s);
-        }
+        // s is the final part of the key. The parser is fed one character at
+        // a time, so the rest of the key has arrived via on_key_part and s is
+        // empty. Don't inspect it: calling s.front() on an empty view is
+        // undefined, and happened to read the closing quote from the input.
+        s_Name[s_NextIndex].append(s);
         s_Level[s_NextIndex] = s_Level[1 - s_NextIndex];
         s_IsEndOfLevel[s_NextIndex] = false;
         m_NewToken = true;
