@@ -582,7 +582,7 @@ void CQuantileSketch::reduceWithSuppliedCosts(std::size_t target,
 
     std::size_t numberToMerge{m_Knots.size() - target};
 
-    while (numberToMerge > 0) {
+    while (numberToMerge > 0 && mergeCandidates.empty() == false) {
         LOG_TRACE(<< "merge candidates = " << mergeCandidates);
 
         std::size_t l{mergeCandidates.front() + 1};
@@ -592,6 +592,11 @@ void CQuantileSketch::reduceWithSuppliedCosts(std::size_t target,
         LOG_TRACE(<< "stale = " << stale);
         if (stale[l] == false) {
             std::size_t r{static_cast<std::size_t>(nextDifferent(m_Knots, l))};
+            if (r >= m_Knots.size()) {
+                // All the remaining knots are tied with l so there is nothing
+                // to merge it with.
+                continue;
+            }
             LOG_TRACE(<< "Merging " << l << " and " << r
                       << ", cost = " << mergeCosts[l - 1].first);
 
@@ -603,7 +608,15 @@ void CQuantileSketch::reduceWithSuppliedCosts(std::size_t target,
             std::ptrdiff_t ll{previousDifferent(m_Knots, l)};
             std::ptrdiff_t rr{nextDifferent(m_Knots, r) - 1};
             std::fill_n(m_Knots.begin() + ll + 1, rr - ll, mergedKnot);
-            stale[ll] = true;
+            // There is no distinct knot before l if all the knots up to l are
+            // tied, in which case previousDifferent returns -1. TBoolVec is a
+            // std::vector<bool>, so writing stale[-1] sets the top bit of the
+            // word before its storage, which corrupts the allocator metadata.
+            // This can't happen if the knots are in order, since only the
+            // knots merged by this loop can be tied, but we defend against it.
+            if (ll >= 0) {
+                stale[ll] = true;
+            }
             stale[rr] = true;
             --numberToMerge;
             LOG_TRACE(<< "merged = " << mergedKnot);
@@ -637,6 +650,15 @@ void CQuantileSketch::order() {
                            m_Knots.end(), COrderings::SFirstLess());
     }
     m_Unsorted = 0;
+
+    // Earlier versions could leave knots slightly out of order, because they
+    // didn't clamp the centre of a merged knot, and these can have been
+    // persisted. Reducing such a sketch isn't safe so restore the order here.
+    if (std::is_sorted(m_Knots.begin(), m_Knots.end(), COrderings::SFirstLess()) == false) {
+        LOG_DEBUG(<< "Restoring the order of the knots");
+        std::stable_sort(m_Knots.begin(), m_Knots.end(), COrderings::SFirstLess());
+        this->deduplicate(m_Knots.begin(), m_Knots.end());
+    }
 }
 
 void CQuantileSketch::deduplicate(TFloatFloatPrVecItr begin, TFloatFloatPrVecItr end) {
@@ -751,6 +773,16 @@ void CFastQuantileSketch::fastReduce() {
                 count += n;
             }
             centre /= count;
+            // CFloatStorage rounds to float after every operation so the centre
+            // can fall one ulp outside the range of the knots it summarises.
+            // That would leave the knots out of order, so clamp it.
+            CFloatStorage lower{knots[l].first};
+            CFloatStorage upper{knots[r].first};
+            if (centre < lower) {
+                centre = lower;
+            } else if (centre > upper) {
+                centre = upper;
+            }
             knots[back] = TFloatFloatPr{centre, count};
             LOG_TRACE(<< "merged knot = " << knots[back]);
 
