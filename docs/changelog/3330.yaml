@@ -1,0 +1,5 @@
+area: Machine Learning
+issues: []
+pr: 3330
+summary: Fix out of bounds write in CQuantileSketch::reduceWithSuppliedCosts
+type: bug
