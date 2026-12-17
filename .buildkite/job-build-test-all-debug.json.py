@@ -10,7 +10,8 @@
 #
 # This script generates a pipeline JSON for the ml-cpp-debug-build pipeline
 # which is triggered nightly on a schedule. The build itself runs with
-# full debug and assertions enabled.
+# full debug and assertions enabled: assert() and, on Linux, the libstdc++
+# checks enabled by -D_GLIBCXX_ASSERTIONS.
 #
 # The basic logic of this script is very simple.
 # It either parses the github label or the triggering PR comment.
