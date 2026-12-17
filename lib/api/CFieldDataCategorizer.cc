@@ -120,6 +120,9 @@ bool CFieldDataCategorizer::handleRecord(const TStrStrUMap& dataRowFields, TOpti
             return false;
         }
         ++m_NumRecordsHandled;
+    } else if (m_ChainedProcessor != nullptr &&
+               !m_ChainedProcessor->handleSkippedRecord(dataRowFields, time)) {
+        return false;
     }
 
     if (m_PersistenceManager != nullptr) {
