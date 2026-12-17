@@ -120,8 +120,8 @@ protected:
         auto projection = m_Projections.begin();
         for (std::size_t i = 0; i < 2 * b && projection != m_Projections.end(); ++i) {
             for (std::size_t j = 0; j < N; ++j) {
-                (*projection)[j].assign(&components[(i * N + j) * m_Dimension],
-                                        &components[(i * N + j + 1) * m_Dimension]);
+                (*projection)[j].assign(components.data() + (i * N + j) * m_Dimension,
+                                        components.data() + (i * N + j + 1) * m_Dimension);
             }
             if (COrthogonaliser::orthonormalBasis(*projection)) {
                 ++projection;
@@ -156,8 +156,8 @@ protected:
         CSampling::normalSample(m_Rng, 0.0, 1.0, b * N * d, components);
         for (std::size_t i = 0; i < b; ++i) {
             for (std::size_t j = 0; j < N; ++j) {
-                extension[j].assign(&components[(i * N + j) * d],
-                                    &components[(i * N + j + 1) * d]);
+                extension[j].assign(components.data() + (i * N + j) * d,
+                                    components.data() + (i * N + j + 1) * d);
             }
 
             if (COrthogonaliser::orthonormalBasis(extension) == false) {

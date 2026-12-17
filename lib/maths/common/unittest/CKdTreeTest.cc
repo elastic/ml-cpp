@@ -106,7 +106,7 @@ BOOST_AUTO_TEST_CASE(testBuild) {
 
         TVector2Vec points;
         for (std::size_t j = 0; j < samples.size(); j += 2) {
-            points.emplace_back(&samples[j], &samples[j + 2]);
+            points.emplace_back(samples.data() + j, samples.data() + j + 2);
         }
 
         maths::common::CKdTree<TVector2> kdTree;
@@ -120,7 +120,7 @@ BOOST_AUTO_TEST_CASE(testBuild) {
 
         TVector5Vec points;
         for (std::size_t j = 0; j < samples.size(); j += 5) {
-            points.emplace_back(&samples[j], &samples[j + 5]);
+            points.emplace_back(samples.data() + j, samples.data() + j + 5);
         }
 
         maths::common::CKdTree<TVector5> kdTree;
@@ -176,7 +176,7 @@ BOOST_AUTO_TEST_CASE(testNearestNeighbour) {
 
         TVector2Vec points;
         for (std::size_t j = 0; j < samples.size(); j += 2) {
-            points.emplace_back(&samples[j], &samples[j + 2]);
+            points.emplace_back(samples.data() + j, samples.data() + j + 2);
         }
 
         maths::common::CKdTree<TVector2> kdTree;
@@ -187,7 +187,7 @@ BOOST_AUTO_TEST_CASE(testNearestNeighbour) {
 
         TVector2Vec tests;
         for (std::size_t j = 0; j < samples.size(); j += 2) {
-            tests.emplace_back(&samples[j], &samples[j + 2]);
+            tests.emplace_back(samples.data() + j, samples.data() + j + 2);
         }
 
         LOG_TRACE(<< "*** Test " << i << " ***");
@@ -218,7 +218,7 @@ BOOST_AUTO_TEST_CASE(testNearestNeighbours) {
 
         TVector5Vec points;
         for (std::size_t j = 0; j < samples.size(); j += 5) {
-            points.emplace_back(&samples[j], &samples[j + 5]);
+            points.emplace_back(samples.data() + j, samples.data() + j + 5);
         }
 
         maths::common::CKdTree<TVector5> kdTree;
@@ -229,7 +229,7 @@ BOOST_AUTO_TEST_CASE(testNearestNeighbours) {
 
         TVector5Vec tests;
         for (std::size_t j = 0; j < samples.size(); j += 5) {
-            tests.emplace_back(&samples[j], &samples[j + 5]);
+            tests.emplace_back(samples.data() + j, samples.data() + j + 5);
         }
 
         LOG_TRACE(<< "*** Test " << i << " ***");
@@ -261,7 +261,7 @@ BOOST_AUTO_TEST_CASE(testRequestingEveryPoint) {
 
     TVector5Vec points;
     for (std::size_t j = 0; j < samples.size(); j += 5) {
-        points.emplace_back(&samples[j], &samples[j + 5]);
+        points.emplace_back(samples.data() + j, samples.data() + j + 5);
     }
     std::stable_sort(points.begin(), points.end());
     std::string expected{core::CContainerPrinter::print(points)};

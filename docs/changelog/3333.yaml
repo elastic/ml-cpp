@@ -1,0 +1,5 @@
+area: Machine Learning
+issues: []
+pr: 3333
+summary: Fix undefined behaviour found by building with _GLIBCXX_ASSERTIONS
+type: bug
