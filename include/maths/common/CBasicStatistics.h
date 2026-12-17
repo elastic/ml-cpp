@@ -1098,6 +1098,9 @@ private:
         //! Get the statistics.
         CONTAINER& statistics() { return m_Statistics; }
 
+        //! Set the number of unused elements of the container.
+        void unusedCount(std::size_t count) { m_UnusedCount = count; }
+
     private:
         LESS m_Less;
         CONTAINER m_Statistics;
@@ -1267,8 +1270,12 @@ public:
                 LOG_TRACE(<< "Invalid resize to 0 for order statistics accumulator");
                 n = 1;
             }
-            this->clear();
-            this->statistics().resize(n);
+            // The container is resized and the unused count must be reset
+            // to match, otherwise some elements which were never added would
+            // be counted as used or the used range would lie outside the
+            // container.
+            this->statistics().assign(n, T{});
+            this->unusedCount(n);
         }
 
         //! Combine two statistics. This is equivalent to running a
@@ -1380,11 +1387,14 @@ public:
         //! Get the count of statistics.
         bool initialized() const { return m_Min.count() > 0; }
 
-        //! Get the minimum value.
-        T min() const { return m_Min[0]; }
+        //! Get the minimum value or T{} if no values have been added.
+        //!
+        //! \note Indexing an empty order statistics accumulator reads past
+        //! the end of its storage, so we must not do it.
+        T min() const { return this->initialized() ? m_Min[0] : T{}; }
 
-        //! Get the maximum value.
-        T max() const { return m_Max[0]; }
+        //! Get the maximum value or T{} if no values have been added.
+        T max() const { return this->initialized() ? m_Max[0] : T{}; }
 
         //! Get the range.
         T range() const { return m_Max[0] - m_Min[0]; }

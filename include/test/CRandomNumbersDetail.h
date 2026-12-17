@@ -58,7 +58,7 @@ void CRandomNumbers::generateRandomMultivariateNormals(
     TDoubleVec means_;
     this->generateUniformSamples(-100.0, 100.0, N * k, means_);
     for (std::size_t i = 0; i < N * k; i += N) {
-        maths::common::CVectorNx1<T, N> mean(&means_[i], &means_[i + N]);
+        maths::common::CVectorNx1<T, N> mean(means_.data() + i, means_.data() + i + N);
         means.push_back(mean);
     }
 

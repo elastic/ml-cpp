@@ -297,7 +297,8 @@ bool CStateDecompressor::CDechunkFilter::SBoostJsonHandler::on_string(std::strin
     LOG_TRACE(<< "m_Reader->handler().s_Type = SBoostJsonHandler::E_TokenString");
     LOG_TRACE(<< "s_CompressedChunk = " << s_CompressedChunk
               << ", s_CompressedChunkLength = " << s_CompressedChunkLength);
-    if (str.front() == '"') {
+    // The final part is empty when the closing quote arrives.
+    if (str.empty() || str.front() == '"') {
         s_StringEnd = true;
         s_NewToken = true;
         return true;
@@ -343,7 +344,8 @@ bool CStateDecompressor::CDechunkFilter::SBoostJsonHandler::on_key(std::string_v
     LOG_TRACE(<< "m_Reader->handler().s_Type = SBoostJsonHandler::E_TokenKey");
     LOG_TRACE(<< "s_CompressedChunk = " << s_CompressedChunk
               << ", s_CompressedChunkLength = " << s_CompressedChunkLength);
-    if (str.front() == '"') {
+    // The final part is empty when the closing quote arrives.
+    if (str.empty() || str.front() == '"') {
         s_NewToken = true;
         return true;
     }
