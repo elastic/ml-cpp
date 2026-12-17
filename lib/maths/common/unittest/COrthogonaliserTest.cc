@@ -42,7 +42,7 @@ void generate(test::CRandomNumbers& rng, std::size_t n, std::size_t d, std::vect
 
     x.clear();
     for (std::size_t i = 0; i < n; ++i) {
-        x.push_back(T(&components[i * d], &components[(i + 1) * d]));
+        x.push_back(T(components.data() + i * d, components.data() + (i + 1) * d));
     }
 }
 

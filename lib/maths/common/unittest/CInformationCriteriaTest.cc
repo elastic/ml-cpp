@@ -165,7 +165,7 @@ BOOST_AUTO_TEST_CASE(testSphericalGaussian) {
             TSizeVec split;
             rng.generateUniformSamples(100, 900, 1, split);
 
-            TVector2Vec samples1(&samples[0], &samples[split[0]]);
+            TVector2Vec samples1(samples.data() + 0, samples.data() + split[0]);
             TVector2Vec samples2(&samples[split[0]], &samples[999]);
 
             maths::common::CSphericalGaussianInfoCriterion<TVector2, maths::common::E_BIC> bic2(samples);
@@ -191,7 +191,7 @@ BOOST_AUTO_TEST_CASE(testSphericalGaussian) {
         maths::common::CKMeans<TVector2> kmeans;
         kmeans.setPoints(samples);
         for (std::size_t t = 0; t < centres.size(); t += 2) {
-            TVector2Vec tcentres(&centres[t], &centres[t + 2]);
+            TVector2Vec tcentres(centres.data() + t, centres.data() + t + 2);
             kmeans.setCentres(tcentres);
 
             kmeans.run(10);
@@ -375,7 +375,7 @@ BOOST_AUTO_TEST_CASE(testGaussian) {
             TSizeVec split;
             rng.generateUniformSamples(100, 900, 1, split);
 
-            TVector2Vec samples1(&samples[0], &samples[split[0]]);
+            TVector2Vec samples1(samples.data() + 0, samples.data() + split[0]);
             TVector2Vec samples2(&samples[split[0]], &samples[999]);
 
             maths::common::CGaussianInfoCriterion<TVector2, maths::common::E_BIC> bic2(samples);
@@ -400,7 +400,7 @@ BOOST_AUTO_TEST_CASE(testGaussian) {
         maths::common::CKMeans<TVector2> kmeans;
         kmeans.setPoints(samples);
         for (std::size_t t = 0; t < centres.size(); t += 2) {
-            TVector2Vec tcentres(&centres[t], &centres[t + 2]);
+            TVector2Vec tcentres(centres.data() + t, centres.data() + t + 2);
             kmeans.setCentres(tcentres);
 
             kmeans.run(10);
