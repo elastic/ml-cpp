@@ -771,7 +771,7 @@ BOOST_AUTO_TEST_CASE(testPersist) {
     rng.generateUniformSamples(0.0, 400.0, 998, coordinates);
     TVector2Vec points;
     for (std::size_t i = 0; i < coordinates.size(); i += 2) {
-        points.push_back(TVector2(&coordinates[i], &coordinates[i + 2]));
+        points.push_back(TVector2(coordinates.data() + i, coordinates.data() + i + 2));
     }
 
     maths::common::CKMeansOnline<TVector2> origKmeans(25, 0.1);

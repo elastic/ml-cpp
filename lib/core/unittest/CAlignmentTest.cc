@@ -91,7 +91,7 @@ BOOST_AUTO_TEST_CASE(testNextAligned) {
     for (std::size_t i = 0; i < 8; ++i) {
         std::size_t i32{core::CAlignment::nextAligned(addresses, i, core::CAlignment::E_Aligned32)};
         BOOST_TEST_REQUIRE(core::CAlignment::isAligned(
-            &addresses[i32], core::CAlignment::E_Aligned32));
+            addresses.data() + i32, core::CAlignment::E_Aligned32));
         for (std::size_t j = i + 1; j < i32; ++j) {
             BOOST_TEST_REQUIRE(core::CAlignment::isAligned(
                                    &addresses[j], core::CAlignment::E_Aligned32) == false);
@@ -99,7 +99,7 @@ BOOST_AUTO_TEST_CASE(testNextAligned) {
 
         std::size_t i16{core::CAlignment::nextAligned(addresses, i, core::CAlignment::E_Aligned16)};
         BOOST_TEST_REQUIRE(core::CAlignment::isAligned(
-            &addresses[i16], core::CAlignment::E_Aligned16));
+            addresses.data() + i16, core::CAlignment::E_Aligned16));
         for (std::size_t j = i + 1; j < i16; ++j) {
             BOOST_TEST_REQUIRE(core::CAlignment::isAligned(
                                    &addresses[j], core::CAlignment::E_Aligned16) == false);
@@ -107,7 +107,7 @@ BOOST_AUTO_TEST_CASE(testNextAligned) {
 
         std::size_t i8{core::CAlignment::nextAligned(addresses, i, core::CAlignment::E_Aligned8)};
         BOOST_TEST_REQUIRE(core::CAlignment::isAligned(
-            &addresses[i8], core::CAlignment::E_Aligned8));
+            addresses.data() + i8, core::CAlignment::E_Aligned8));
         for (std::size_t j = i + 1; j < i8; ++j) {
             BOOST_TEST_REQUIRE(core::CAlignment::isAligned(
                                    &addresses[j], core::CAlignment::E_Aligned8) == false);
