@@ -15,13 +15,16 @@
 #include <core/CJsonOutputStreamWrapper.h>
 #include <core/CStringUtils.h>
 
+#include <model/CAnomalyDetectorModelConfig.h>
 #include <model/CLimits.h>
 
 #include <api/CAnomalyJobConfig.h>
 #include <api/CSimpleOutputWriter.h>
 
+#include "CTestAnomalyJob.h"
 #include "CTestFieldDataCategorizer.h"
 
+#include <boost/json.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include <algorithm>
@@ -848,6 +851,51 @@ BOOST_AUTO_TEST_CASE(testStopCategorizingOnWarnStatusSingleCategorizer) {
 
     // We should have got an annotation on the change to "warn" status
     BOOST_REQUIRE_EQUAL(1, countOccurrences(output, "\"annotation\":\"Categorization status changed to 'warn'\""));
+}
+
+BOOST_AUTO_TEST_CASE(testBucketCountIncludesHardLimitRecord) {
+    model::CLimits limits;
+    CAnomalyJobConfig config;
+    BOOST_TEST_REQUIRE(config.initFromFile("testfiles/new_persist_per_partition_categorization.json"));
+    std::ostringstream outputStrm;
+    {
+        core::CJsonOutputStreamWrapper wrappedOutputStream{outputStrm};
+        auto modelConfig = model::CAnomalyDetectorModelConfig::defaultConfig(60);
+        CTestAnomalyJob job{"job", limits, config, modelConfig, wrappedOutputStream};
+
+        CTestFieldDataCategorizer categorizer{
+            "job", config.analysisConfig(), limits,
+            &job,  wrappedOutputStream,     nullptr,
+            true};
+
+        CFieldDataCategorizer::TStrStrUMap dataRowFields;
+        categorizer.registerMutableField(CFieldDataCategorizer::MLCATEGORY_NAME,
+                                         dataRowFields[CFieldDataCategorizer::MLCATEGORY_NAME]);
+        dataRowFields["message"] = "Node started";
+        dataRowFields["event.dataset"] = "nodes";
+        BOOST_TEST_REQUIRE(categorizer.handleRecord(dataRowFields, 600));
+
+        // Keep the existing detectors alive but deny allocation of the new category.
+        limits.resourceMonitor().memoryLimit(1);
+        limits.resourceMonitor().addExtraMemory(1024 * 1024);
+        BOOST_REQUIRE(!limits.resourceMonitor().areAllocationsAllowed());
+        dataRowFields["message"] = "Database connection failed";
+        BOOST_TEST_REQUIRE(categorizer.handleRecord(dataRowFields, 601));
+        limits.resourceMonitor().clearExtraMemory();
+        dataRowFields["message"] = "Node started";
+        BOOST_TEST_REQUIRE(categorizer.handleRecord(dataRowFields, 720));
+        categorizer.finalise();
+    }
+    BOOST_REQUIRE(countOccurrences(outputStrm.str(), "\"failed_category_count\":1") > 0);
+    const auto results = boost::json::parse(outputStrm.str());
+    for (const auto& result : results.as_array()) {
+        const auto* bucket = result.as_object().if_contains("bucket");
+        if (bucket != nullptr && bucket->as_object().at("timestamp").as_int64() == 600000) {
+            BOOST_REQUIRE_EQUAL(2, bucket->as_object().at("event_count").as_int64());
+            return;
+        }
+    }
+    BOOST_FAIL("No final bucket for the two submitted documents");
 }
 
 BOOST_AUTO_TEST_CASE(testStopCategorizingOnWarnStatusPerPartition) {

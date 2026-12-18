@@ -149,6 +149,16 @@ bool CAnomalyJob::handleRecord(const TStrStrUMap& dataRowFields, TOptionalTime t
         return this->handleControlMessage(iter->second);
     }
 
+    return this->handleDataRecord(dataRowFields, time, false);
+}
+
+bool CAnomalyJob::handleSkippedRecord(const TStrStrUMap& dataRowFields, TOptionalTime time) {
+    return this->handleDataRecord(dataRowFields, time, true);
+}
+
+bool CAnomalyJob::handleDataRecord(const TStrStrUMap& dataRowFields,
+                                   TOptionalTime time,
+                                   bool countOnly) {
     // Time may have been parsed already further back along the chain
     if (time == std::nullopt) {
         time = this->parseTime(dataRowFields);
@@ -184,6 +194,9 @@ bool CAnomalyJob::handleRecord(const TStrStrUMap& dataRowFields, TOptionalTime t
     }
 
     for (const auto& m_DetectorKey : m_DetectorKeys) {
+        if (countOnly && !m_DetectorKey.isSimpleCount()) {
+            continue;
+        }
         const std::string& partitionFieldName(m_DetectorKey.partitionFieldName());
 
         // An empty partitionFieldName means no partitioning
