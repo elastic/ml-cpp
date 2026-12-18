@@ -111,15 +111,15 @@ BOOST_AUTO_TEST_CASE(testCloserTo) {
     rng.generateUniformSamples(-1000.0, 1000.0, 160, probes);
 
     for (std::size_t i = 0; i < n; i += 4) {
-        TVector2 x1(&points[i], &points[i + 2]);
-        TVector2 x2(&points[i + 2], &points[i + 4]);
+        TVector2 x1(points.data() + i, points.data() + i + 2);
+        TVector2 x2(points.data() + i + 2, points.data() + i + 4);
 
         TBoundingBox2 bb(x1);
         bb.add(x2);
 
         for (std::size_t j = 0; j + 4 <= probes.size(); j += 4) {
-            TVector2 y1(&probes[j], &probes[j + 2]);
-            TVector2 y2(&probes[j + 2], &probes[j + 4]);
+            TVector2 y1(probes.data() + j, probes.data() + j + 2);
+            TVector2 y2(probes.data() + j + 2, probes.data() + j + 4);
             bool closer = closerToX(bb, y1, y2);
             if (closer) {
                 LOG_TRACE(<< "bb = " << bb.print() << " is closer to " << y1
@@ -136,15 +136,15 @@ BOOST_AUTO_TEST_CASE(testCloserTo) {
     }
 
     for (std::size_t i = 0; i < n; i += 8) {
-        TVector4 x1(&points[i], &points[i + 4]);
-        TVector4 x2(&points[i + 4], &points[i + 8]);
+        TVector4 x1(points.data() + i, points.data() + i + 4);
+        TVector4 x2(points.data() + i + 4, points.data() + i + 8);
 
         TBoundingBox4 bb(x1);
         bb.add(x2);
 
         for (std::size_t j = 0; j + 8 <= probes.size(); j += 4) {
-            TVector4 y1(&probes[j], &probes[j + 4]);
-            TVector4 y2(&probes[j + 4], &probes[j + 8]);
+            TVector4 y1(probes.data() + j, probes.data() + j + 4);
+            TVector4 y2(probes.data() + j + 4, probes.data() + j + 8);
             bool closer = closerToX(bb, y1, y2);
             if (closer) {
                 LOG_TRACE(<< "bb = " << bb.print() << " is closer to " << y1

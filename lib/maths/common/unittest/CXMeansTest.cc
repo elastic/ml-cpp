@@ -155,7 +155,7 @@ BOOST_AUTO_TEST_CASE(testCluster) {
 
             TVector2Vec points;
             for (std::size_t i = 0; i < samples.size(); i += 2) {
-                points.push_back(TVector2(&samples[i], &samples[i + 2]));
+                points.push_back(TVector2(samples.data() + i, samples.data() + i + 2));
             }
             TVector2Vec pointsCopy(points);
             cluster1.points(pointsCopy);
@@ -178,7 +178,7 @@ BOOST_AUTO_TEST_CASE(testCluster) {
 
             TVector4Vec points;
             for (std::size_t i = 0; i < samples.size(); i += 4) {
-                points.push_back(TVector4(&samples[i], &samples[i + 4]));
+                points.push_back(TVector4(samples.data() + i, samples.data() + i + 4));
             }
             TVector4Vec pointsCopy(points);
             cluster1.points(pointsCopy);
