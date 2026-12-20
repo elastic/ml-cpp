@@ -208,7 +208,7 @@ bool probeI386Compat() {
         for (int signal : {SIGSEGV, SIGILL, SIGBUS, SIGSYS, SIGFPE}) {
             ::signal(signal, SIG_DFL);
         }
-        const struct rlimit noCore {0, 0};
+        const struct rlimit noCore { 0, 0 };
         ::setrlimit(RLIMIT_CORE, &noCore);
         ::_exit(i386Syscall(I386_NR_GETUID) >= 0 ? 0 : 1);
     }
