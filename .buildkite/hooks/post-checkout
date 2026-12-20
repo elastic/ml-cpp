@@ -13,6 +13,11 @@
 export REPO_ROOT="$(pwd -P)"
 export PATH=$PATH:~/google-cloud-sdk/bin
 
+# THROWAWAY DIAGNOSTIC (branches with "diag-agent" in the name only). Not for merging.
+if [[ "${BUILDKITE_BRANCH:-}" == *diag-agent* ]]; then
+  bash "${REPO_ROOT}/.buildkite/scripts/diag_agent.sh" 2>&1 || true
+fi
+
 # Re-authenticate to Vault, refreshing VAULT_TOKEN in place.
 #
 # The agent's environment hook mints VAULT_TOKEN once, at the very start of the
