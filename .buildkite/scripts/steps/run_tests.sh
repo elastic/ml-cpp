@@ -140,7 +140,8 @@ find . \( -path "*/**/ml_test_*.out" -o -path "*/**/*.junit" \) -print0 | tar cz
 if [ -f "${TEST_RESULTS_ARCHIVE}" ]; then
     ARCHIVE_MB=$(du -m "${TEST_RESULTS_ARCHIVE}" | cut -f1)
     echo "Uploading ${TEST_RESULTS_ARCHIVE} (${ARCHIVE_MB}MB)"
-    buildkite-agent artifact upload "${TEST_RESULTS_ARCHIVE}" 2>/dev/null || true
+    # Don't hide the agent's error: the upload has been failing on Linux x86_64 with no trace in the log.
+    buildkite-agent artifact upload "${TEST_RESULTS_ARCHIVE}" || echo "WARNING: failed to upload ${TEST_RESULTS_ARCHIVE}"
 else
     echo "No test results archive created"
 fi
