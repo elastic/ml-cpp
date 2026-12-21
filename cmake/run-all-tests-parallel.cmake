@@ -326,8 +326,9 @@ endif()
 # file, so its cases would otherwise vanish from the merged results (and from
 # Test Analytics) while the build still fails.  Report each case that has no
 # result as a failure.  Only batches that are expected to write a JUnit file are
-# checked: that needs a JUnit logger in BOOST_TEST_OUTPUT_FORMAT_FLAGS, and the
-# seccomp runner always logs in HRF format instead.
+# checked: that needs a JUnit logger in BOOST_TEST_OUTPUT_FORMAT_FLAGS.  The
+# seccomp runner logs in HRF format as well, but still writes the JUnit file, so
+# it is checked too.
 set(_junit_enabled FALSE)
 if("$ENV{BOOST_TEST_OUTPUT_FORMAT_FLAGS}" MATCHES "boost_test_results")
   set(_junit_enabled TRUE)
@@ -337,7 +338,7 @@ foreach(_rec ${_batch_records})
   list(GET _rec_parts 0 _name)
   list(GET _rec_parts 1 _src_dir)
   list(GET _rec_parts 2 _run_test)
-  if(NOT _junit_enabled OR _name STREQUAL "seccomp")
+  if(NOT _junit_enabled)
     continue()
   endif()
   string(REGEX REPLACE "[^a-zA-Z0-9_]" "_" _safe_name "${_run_test}")
