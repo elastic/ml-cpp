@@ -1,0 +1,15 @@
+# Test cases which dev-tools/coverage.sh skips by default. Each line is a regular
+# expression (grep -E) matched against "<test binary>|<test directory>|<suite>/<case>".
+# Blank lines and lines starting with # are ignored. Use -x FILE to use another list,
+# or -x none to run everything.
+
+# Asserts that the overhead of scheduling tasks is below a fixed ratio, which
+# instrumented code cannot meet.
+\|CStaticThreadPoolTest/testSchedulingOverhead$
+
+# The sandbox tests need user namespaces and mounts, so they fail in an unprivileged
+# container (Operation not permitted). A failing case still writes the coverage it
+# reached, so they are left in. 12 of the 14 which fail in a plain Docker container
+# pass if it is run with --privileged; to leave all of them out uncomment these:
+#\|CSandbox
+#\|CPytorchInferenceSandboxPolicy

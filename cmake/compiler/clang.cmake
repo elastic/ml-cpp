@@ -38,7 +38,7 @@ list(APPEND ML_C_FLAGS
   "-Wno-unknown-warning-option"
   "-Wno-unreachable-code"
   "-Wno-used-but-marked-unused"
-  ${ML_COVERAGE})
+  )
 
 list(APPEND ML_CXX_FLAGS 
   ${ML_C_FLAGS}
