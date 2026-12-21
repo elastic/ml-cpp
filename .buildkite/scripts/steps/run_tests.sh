@@ -22,6 +22,10 @@ HARDWARE_ARCH=$(uname -m | sed 's/arm64/aarch64/')
 OS=$(uname -s | tr "A-Z" "a-z")
 TEST_BUNDLE="${OS}-${HARDWARE_ARCH}-test-bundle.tar.gz"
 
+# set_env.sh replaces PATH on Linux, which drops the agent's directory, so
+# remember where the agent is for the upload at the end.
+BUILDKITE_AGENT_BIN="$(command -v buildkite-agent || true)"
+
 if [[ "$(uname)" = "Linux" ]]; then
     BUILD_DIR="cmake-build-docker"
 elif [[ "${ML_DEBUG:-0}" != "0" ]]; then
@@ -140,8 +144,8 @@ find . \( -path "*/**/ml_test_*.out" -o -path "*/**/*.junit" \) -print0 | tar cz
 if [ -f "${TEST_RESULTS_ARCHIVE}" ]; then
     ARCHIVE_MB=$(du -m "${TEST_RESULTS_ARCHIVE}" | cut -f1)
     echo "Uploading ${TEST_RESULTS_ARCHIVE} (${ARCHIVE_MB}MB)"
-    # Don't hide the agent's error: the upload has been failing on Linux x86_64 with no trace in the log.
-    buildkite-agent artifact upload "${TEST_RESULTS_ARCHIVE}" || echo "WARNING: failed to upload ${TEST_RESULTS_ARCHIVE}"
+    # Show the agent's error rather than hiding it.
+    "${BUILDKITE_AGENT_BIN:-buildkite-agent}" artifact upload "${TEST_RESULTS_ARCHIVE}" || echo "WARNING: failed to upload ${TEST_RESULTS_ARCHIVE}"
 else
     echo "No test results archive created"
 fi
