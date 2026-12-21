@@ -151,12 +151,10 @@ function(ml_add_non_distributed_library _target _type)
       target_link_libraries(${_target} PRIVATE
         "-current_version ${ML_VERSION_NUM}"
         "-compatibility_version ${ML_VERSION_NUM}"
-        "-Wl,-dead_strip_dylibs"
-        "${COVERAGE}")
+        "-Wl,-dead_strip_dylibs")
     elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
       target_link_libraries(${_target} PRIVATE
-        "-Wl,--as-needed"
-        "${COVERAGE}")
+        "-Wl,--as-needed")
     elseif(CMAKE_SYSTEM_NAME STREQUAL "Windows")
       target_link_libraries(${_target} PRIVATE
         $<$<CONFIG:Release>:-OPT:REF>
@@ -226,12 +224,10 @@ function(ml_add_library _target _type)
         "-current_version ${ML_VERSION_NUM}"
         "-compatibility_version ${ML_VERSION_NUM}"
         "-Wl,-dead_strip_dylibs"
-        "${COVERAGE}"
         )
     elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
       target_link_libraries(${_target} PRIVATE
-        "-Wl,--as-needed"
-        "${COVERAGE}")
+        "-Wl,--as-needed")
     elseif(CMAKE_SYSTEM_NAME STREQUAL "Windows")
       target_link_libraries(${_target} PRIVATE
         $<$<CONFIG:Release>:-OPT:REF>
@@ -290,10 +286,6 @@ function(ml_add_executable _target)
   target_link_libraries(${_target} PUBLIC ${ML_LINK_LIBRARIES})
 
   ml_install(${_target})
-
-  if(CMAKE_SYSTEM_NAME STREQUAL "Darwin" OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    target_link_libraries(${_target} PRIVATE "${COVERAGE}")
-  endif()
 
   if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     target_link_libraries(${_target} PRIVATE

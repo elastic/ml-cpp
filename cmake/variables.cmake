@@ -226,8 +226,31 @@ endif()
 
 message(STATUS "CMAKE_BUILD_TYPE: ${CMAKE_BUILD_TYPE}")
 
+# Setting ML_COVERAGE in the environment of a Debug build instruments it for
+# gcov. The options are added here and not in cmake/compiler/*.cmake, because the
+# toolchain file includes those before this file is read. They are global, so
+# that targets which are not made by ml_add_executable and friends, such as test
+# helper programs, also link against gcov. See dev-tools/coverage.sh, which
+# builds, runs the unit tests and writes reports. Unity builds merge source
+# files and blur the per-file numbers, so use a non-unity build.
 if(UNIX AND CMAKE_BUILD_TYPE STREQUAL Debug AND DEFINED ENV{ML_COVERAGE})
-  set(ML_COVERAGE "--coverage")
+  add_compile_options("--coverage")
+  add_link_options("--coverage")
+  if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    # The programs and tests are multithreaded. ML_COVERAGE_UPDATE selects how gcov
+    # counters are updated: single (the default, and about 3.6 times faster) or
+    # atomic (exact counts). A lost update does not turn a hit into a miss, and a
+    # full run of the unit tests found the same lines hit in both modes.
+    set(_ml_coverage_update "single")
+    if(DEFINED ENV{ML_COVERAGE_UPDATE})
+      set(_ml_coverage_update "$ENV{ML_COVERAGE_UPDATE}")
+    endif()
+    add_compile_options("-fprofile-update=${_ml_coverage_update}")
+  endif()
+  if(CMAKE_UNITY_BUILD)
+    message(WARNING "ML_COVERAGE: unity builds merge source files, so per-file coverage is unreliable. Use -DCMAKE_UNITY_BUILD=OFF.")
+  endif()
+  message(STATUS "ML_COVERAGE: building with coverage instrumentation")
 endif()
 
 if (CMAKE_SYSTEM_NAME STREQUAL "Linux")

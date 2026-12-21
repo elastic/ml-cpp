@@ -40,7 +40,6 @@ list(APPEND ML_C_FLAGS
   "-Wparentheses"
   "-Wpointer-arith"
   "-Wswitch-enum"
-  ${ML_COVERAGE}
   )
 
 list(APPEND ML_CXX_FLAGS
