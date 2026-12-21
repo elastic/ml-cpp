@@ -33,8 +33,11 @@
 #include <string>
 
 #if defined(Linux) && defined(__x86_64__)
-#include <csetjmp>
 #include <csignal>
+
+#include <sys/resource.h>
+#include <sys/wait.h>
+#include <unistd.h>
 #endif
 
 BOOST_AUTO_TEST_SUITE(CSystemCallFilterTest)
@@ -176,48 +179,6 @@ constexpr long I386_NR_GETUID{24};
 // Collides with allowlisted x86_64 getuid (102) — the reported bypass case.
 constexpr long I386_NR_SOCKETCALL{102};
 
-sigjmp_buf g_i386ProbeJmpBuf;
-
-void i386ProbeSignalHandler(int /*sig*/) {
-    siglongjmp(g_i386ProbeJmpBuf, 1);
-}
-
-// Issue a 32-bit ABI syscall via int $0x80.  Returns false if the kernel
-// lacks IA32 emulation (fault), otherwise writes the syscall result to result.
-bool tryI386Syscall(long nr, long& result) {
-    struct sigaction faultHandler {};
-    faultHandler.sa_handler = &i386ProbeSignalHandler;
-    sigemptyset(&faultHandler.sa_mask);
-    faultHandler.sa_flags = 0;
-
-    struct sigaction previousSegv {};
-    struct sigaction previousIll {};
-    BOOST_TEST_REQUIRE(sigaction(SIGSEGV, &faultHandler, &previousSegv) == 0);
-    BOOST_TEST_REQUIRE(sigaction(SIGILL, &faultHandler, &previousIll) == 0);
-
-    bool available{false};
-    if (sigsetjmp(g_i386ProbeJmpBuf, 1) == 0) {
-        long ret;
-        // The i386 ABI passes arguments in ebx/ecx/edx/esi/edi; zero them so the
-        // probe is deterministic and side-effect free if the syscall is ever
-        // (wrongly) permitted rather than denied.  "cc" is clobbered because
-        // int $0x80 (and the kernel entry path) may modify the condition-code
-        // flags.  (ebp is the rarely-used 6th arg; none of the probed calls use
-        // it, and it has no simple GCC constraint.)
-        // NOLINTNEXTLINE(hicpp-no-assembler)
-        asm volatile("int $0x80"
-                     : "=a"(ret)
-                     : "a"(nr), "b"(0), "c"(0), "d"(0), "S"(0), "D"(0)
-                     : "memory", "cc");
-        result = ret;
-        available = true;
-    }
-
-    BOOST_TEST_REQUIRE(sigaction(SIGSEGV, &previousSegv, nullptr) == 0);
-    BOOST_TEST_REQUIRE(sigaction(SIGILL, &previousIll, nullptr) == 0);
-    return available;
-}
-
 long i386Syscall(long nr) {
     long ret;
     // Zero the i386 argument registers (ebx/ecx/edx/esi/edi) so the call is
@@ -231,6 +192,29 @@ long i386Syscall(long nr) {
                  : "a"(nr), "b"(0), "c"(0), "d"(0), "S"(0), "D"(0)
                  : "memory", "cc");
     return ret;
+}
+
+// Probe for a usable IA32 compat entry in a child process.  Depending on the
+// kernel and on the seccomp profile the container runtime applies, int $0x80
+// from a 64-bit process either works, returns -ENOSYS, faults, or is killed
+// with SIGSYS.  A kill cannot be caught, so the probe must not run in this
+// process.  The child exits with status 0 only if the call was serviced by
+// the 32-bit compat table (i386 getuid cannot fail).
+bool probeI386Compat() {
+    const pid_t child{fork()};
+    BOOST_TEST_REQUIRE(child >= 0);
+    if (child == 0) {
+        // Boost.Test handles these signals by default; the child must die.
+        for (int signal : {SIGSEGV, SIGILL, SIGBUS, SIGSYS, SIGFPE}) {
+            ::signal(signal, SIG_DFL);
+        }
+        const struct rlimit noCore { 0, 0 };
+        ::setrlimit(RLIMIT_CORE, &noCore);
+        ::_exit(i386Syscall(I386_NR_GETUID) >= 0 ? 0 : 1);
+    }
+    int status{0};
+    BOOST_TEST_REQUIRE(waitpid(child, &status, 0) == child);
+    return WIFEXITED(status) && WEXITSTATUS(status) == 0;
 }
 #endif // Linux && __x86_64__
 }
@@ -260,13 +244,10 @@ BOOST_AUTO_TEST_CASE(testSystemCallFilter) {
     // Soft-detect a *usable* IA32 compat entry.  Kernels without
     // CONFIG_IA32_EMULATION (or with it disabled at runtime) fault on int $0x80
     // from a 64-bit process; some configurations instead stub it to return
-    // -ENOSYS.  In either case there is no compat ABI to reject, so skip the
-    // assertion rather than fail CI.
-    long i386GetuidResult{0};
-    const bool i386EntryAvailable{tryI386Syscall(I386_NR_GETUID, i386GetuidResult)};
-    // i386 getuid cannot fail, so a non-negative result confirms the call was
-    // actually serviced by the 32-bit compat table (rather than stubbed out).
-    const bool i386CompatUsable{i386EntryAvailable && i386GetuidResult >= 0};
+    // -ENOSYS, and a container seccomp profile which allows only the native ABI
+    // kills the process with SIGSYS.  In each case there is no compat ABI to
+    // reject, so skip the assertion rather than fail CI.
+    const bool i386CompatUsable{probeI386Compat()};
     if (i386CompatUsable) {
         LOG_INFO(<< "i386 syscall entry available; will assert arch denial after filter install");
     } else {
