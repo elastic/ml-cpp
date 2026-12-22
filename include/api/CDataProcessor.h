@@ -73,6 +73,10 @@ public:
     //! with any required modifications
     virtual bool handleRecord(const TStrStrUMap& dataRowFields, TOptionalTime time) = 0;
 
+    //! Account for an input that was skipped by categorization. Processors
+    //! without bucket accounting have nothing to do.
+    virtual bool handleSkippedRecord(const TStrStrUMap&, TOptionalTime) { return true; }
+
     //! Perform any final processing once all input data has been seen.
     virtual void finalise() = 0;
 

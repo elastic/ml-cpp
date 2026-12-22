@@ -164,6 +164,7 @@ public:
     //! Receive a single record to be processed, and produce output
     //! with any required modifications
     bool handleRecord(const TStrStrUMap& dataRowFields, TOptionalTime time) override;
+    bool handleSkippedRecord(const TStrStrUMap& dataRowFields, TOptionalTime time) override;
 
     //! Perform any final processing once all input data has been seen.
     void finalise() override;
@@ -215,6 +216,8 @@ public:
 private:
     //! NULL pointer that we can take a long-lived const reference to
     static const TAnomalyDetectorPtr NULL_DETECTOR;
+
+    bool handleDataRecord(const TStrStrUMap& dataRowFields, TOptionalTime time, bool countOnly);
 
 private:
     //! Handle a control message.  The first character of the control
