@@ -54,6 +54,10 @@ public:
     CPerPartitionCategoryIdMapper(std::string categorizerKey,
                                   TNextGlobalIdSupplier nextGlobalIdSupplier);
 
+    //! The copied mappings must point to the copy's own categorizer key, as the
+    //! copy may outlive \p other.
+    CPerPartitionCategoryIdMapper(const CPerPartitionCategoryIdMapper& other);
+
     //! Map from a local category ID local to a global category ID.  This method
     //! is not const, as it will create a new global ID if one does not exist.
     CGlobalCategoryId map(model::CLocalCategoryId localCategoryId) override;

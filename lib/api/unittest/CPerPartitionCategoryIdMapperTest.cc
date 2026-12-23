@@ -17,6 +17,7 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include <memory>
 #include <sstream>
 
 BOOST_AUTO_TEST_SUITE(CPerPartitionCategoryIdMapperTest)
@@ -107,6 +108,25 @@ BOOST_AUTO_TEST_CASE(testLocalToGlobal) {
     BOOST_REQUIRE_EQUAL(ml::api::CGlobalCategoryId(7, partitionFieldValue1,
                                                    ml::model::CLocalCategoryId{4}),
                         restoredCategoryIdMapper1.map(ml::model::CLocalCategoryId{4}));
+}
+
+BOOST_AUTO_TEST_CASE(testCloneOutlivesOriginal) {
+
+    int highestGlobalId{0};
+    auto original = std::make_unique<ml::api::CPerPartitionCategoryIdMapper>(
+        "p1", [&highestGlobalId]() { return ++highestGlobalId; });
+    original->map(ml::model::CLocalCategoryId{1});
+
+    ml::api::CCategoryIdMapper::TCategoryIdMapperPtr clone{original->clone()};
+
+    // The mapping made before cloning must refer to the clone's key.
+    BOOST_TEST_REQUIRE(&clone->map(ml::model::CLocalCategoryId{1}).categorizerKey() ==
+                       &clone->categorizerKey());
+
+    original.reset();
+
+    BOOST_REQUIRE_EQUAL("p1/1;1", clone->map(ml::model::CLocalCategoryId{1}).print());
+    BOOST_REQUIRE_EQUAL("p1/2;2", clone->map(ml::model::CLocalCategoryId{2}).print());
 }
 
 BOOST_AUTO_TEST_SUITE_END()

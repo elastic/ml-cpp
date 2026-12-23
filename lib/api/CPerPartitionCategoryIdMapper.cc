@@ -28,6 +28,15 @@ CPerPartitionCategoryIdMapper::CPerPartitionCategoryIdMapper(std::string categor
                                                        std::move(nextGlobalIdSupplier)} {
 }
 
+CPerPartitionCategoryIdMapper::CPerPartitionCategoryIdMapper(const CPerPartitionCategoryIdMapper& other)
+    : CCategoryIdMapper{other}, m_CategorizerKey{other.m_CategorizerKey},
+      m_NextGlobalIdSupplier{other.m_NextGlobalIdSupplier} {
+    m_Mappings.reserve(other.m_Mappings.size());
+    for (const auto& mapping : other.m_Mappings) {
+        m_Mappings.emplace_back(mapping.globalId(), m_CategorizerKey, mapping.localId());
+    }
+}
+
 CGlobalCategoryId CPerPartitionCategoryIdMapper::map(model::CLocalCategoryId localCategoryId) {
     if (localCategoryId.isValid() == false) {
         return CGlobalCategoryId{localCategoryId.id()};
